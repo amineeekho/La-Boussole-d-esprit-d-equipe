@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>بوصلة روح الفريق - La Boussole de l'Esprit d'Équipe</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap');
+        body { font-family: 'Cairo', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col justify-between">
+
+    <header class="bg-slate-800 border-b border-slate-700 p-4 shadow-md">
+        <div class="container mx-auto flex flex-col sm:flex-row justify-between items-center gap-4">
+            <h1 class="text-xl font-bold text-indigo-400">🧭 La Boussole de l'Esprit d'Équipe</h1>
+            <div class="flex items-center gap-2">
+                <nav class="flex gap-1 bg-slate-900 p-1 rounded-xl border border-slate-700">
+                    <button onclick="switchTab('setup')" id="btn-setup" class="px-3 py-2 rounded-lg text-xs font-semibold transition bg-indigo-600 text-white">1. التحديد والمجموعات</button>
+                    <button onclick="switchTab('evaluation')" id="btn-evaluation" class="px-3 py-2 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white">2. التقييم الجماعي</button>
+                    <button onclick="switchTab('results')" id="btn-results" class="px-3 py-2 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white">3. النتائج النهائية</button>
+                </nav>
+                <button onclick="resetSystem()" class="bg-red-600 hover:bg-red-500 text-white text-xs font-bold px-3 py-2.5 rounded-xl transition shadow-lg flex items-center gap-1" title="إعادة ضبط كاملة">
+                    🔄 Reset
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto p-4 flex-grow max-w-5xl space-y-6">
+
+        <!-- TAB 1: SETUP -->
+        <section id="tab-setup" class="space-y-6">
+            <div class="bg-slate-800 p-6 rounded-2xl border border-slate-700 shadow-xl">
+                <h2 class="text-lg font-bold text-indigo-300 mb-4">خطوة 1: البحث عن الطلاب لإضافتهم</h2>
+                <div class="relative">
+                    <input type="text" id="student-search-input" placeholder="ابحث عن اسم الطالب..." oninput="searchStudents(this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-white focus:outline-none focus:border-indigo-500">
+                    <div id="search-suggestions" class="absolute z-10 w-full bg-slate-900 border border-slate-700 rounded-xl mt-1 max-h-56 overflow-y-auto hidden shadow-2xl"></div>
+                </div>
+            </div>
+
+            <div class="bg-slate-800 p-6 rounded-2xl border border-slate-700 shadow-xl">
+                <h2 class="text-lg font-bold text-emerald-300 mb-4">خطوة 2: اختيار مسؤولين يمثلون كل مجموعة</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                    <input type="text" id="resp-group-name" placeholder="اسم المجموعة (مثال: Groupe A)" class="bg-slate-900 border border-slate-700 rounded-xl p-3 text-white">
+                    <select id="resp-student-select" class="bg-slate-900 border border-slate-700 rounded-xl p-3 text-white">
+                        <option value="">اختر طالباً ليكون مسؤولاً...</option>
+                    </select>
+                    <button onclick="addResponsible()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl transition">إضافة المسؤول للقائمة</button>
+                </div>
+                <div id="responsibles-list" class="flex flex-wrap gap-2 mb-4"></div>
+                <button onclick="saveResponsiblesToDB()" class="w-full bg-emerald-700 hover:bg-emerald-600 text-white font-bold py-3 rounded-xl transition">💾 حفظ المسؤولين في قاعدة البيانات</button>
+            </div>
+
+            <div class="bg-slate-800 p-6 rounded-2xl border border-slate-700 shadow-xl">
+                <h2 class="text-lg font-bold text-indigo-300 mb-4">خطوة 3: اختيار الـ 7 طلاب المتسابقين للمرحلة النهائية (<span id="count-seven">0</span>/7)</h2>
+                <div id="seven-list" class="flex flex-wrap gap-2 mb-4"></div>
+                <button onclick="saveSelectionToDB()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3 rounded-xl transition shadow-lg">
+                    💾 حفظ الـ 7 طلاب والانتقال للتقييم
+                </button>
+            </div>
+        </section>
+
+        <!-- TAB 2: EVALUATION -->
+        <section id="tab-evaluation" class="hidden space-y-6">
+            <div class="bg-slate-800 p-6 rounded-2xl border border-slate-700 shadow-xl">
+                <h2 class="text-lg font-bold text-indigo-300 mb-4">المرحلة الثانية: التقييم النفسي باسم المجموعات</h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                    <div>
+                        <label class="block text-sm text-slate-400 mb-1">المجموعة المُقيِّمة:</label>
+                        <select id="eval-group-select" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-white">
+                            <option value="">جاري تحميل المجموعات...</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm text-slate-400 mb-1">اختر طالباً للتقييم (من الـ 7):</label>
+                        <select id="eval-student-select" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-white">
+                            <option value="">جاري تحميل الـ 7 طلاب...</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="space-y-4 mb-6 bg-slate-900 p-4 rounded-xl border border-slate-700">
+                    <div>
+                        <div class="flex justify-between text-sm mb-1"><span class="text-slate-300">1. الإنصات وتقبل آراء الفريق</span><span id="val-q1" class="text-indigo-400 font-bold">50%</span></div>
+                        <input type="range" min="0" max="100" value="50" id="q1" oninput="document.getElementById('val-q1').innerText = this.value + '%'" class="w-full accent-indigo-500">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-sm mb-1"><span class="text-slate-300">2. تقديم الدعم والمساعدة للزملاء</span><span id="val-q2" class="text-indigo-400 font-bold">50%</span></div>
+                        <input type="range" min="0" max="100" value="50" id="q2" oninput="document.getElementById('val-q2').innerText = this.value + '%'" class="w-full accent-indigo-500">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-sm mb-1"><span class="text-slate-300">3. الالتزام والمسؤولية الجماعية</span><span id="val-q3" class="text-indigo-400 font-bold">50%</span></div>
+                        <input type="range" min="0" max="100" value="50" id="q3" oninput="document.getElementById('val-q3').innerText = this.value + '%'" class="w-full accent-indigo-500">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-sm mb-1"><span class="text-slate-300">4. نشر الطاقة الإيجابية والتحفيز</span><span id="val-q4" class="text-indigo-400 font-bold">50%</span></div>
+                        <input type="range" min="0" max="100" value="50" id="q4" oninput="document.getElementById('val-q4').innerText = this.value + '%'" class="w-full accent-indigo-500">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-sm mb-1"><span class="text-slate-300">5. حل الخلافات بطريقة مرنة</span><span id="val-q5" class="text-indigo-400 font-bold">50%</span></div>
+                        <input type="range" min="0" max="100" value="50" id="q5" oninput="document.getElementById('val-q5').innerText = this.value + '%'" class="w-full accent-indigo-500">
+                    </div>
+                </div>
+
+                <button onclick="submitEvaluation()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl transition shadow-lg">
+                    ✅ إرسال تقييم المجموعة
+                </button>
+            </div>
+        </section>
+
+        <!-- TAB 3: RESULTS -->
+        <section id="tab-results" class="hidden space-y-6">
+            <div class="bg-slate-800 p-6 rounded-2xl border border-slate-700 shadow-xl text-center">
+                <h2 class="text-xl font-black text-indigo-300 mb-6">🏆 النتائج النهائية وتتويج بوصلة روح الفريق</h2>
+                <div id="results-container" class="space-y-3"></div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        const API_URL = 'api.php';
+        let selectedSevenList = [];
+        let responsiblesList = [];
+        let evaluatedPairs = new Set();
+        let allStudents = [];
+
+        window.onload = async () => {
+            await fetchAllStudents();
+            await loadSavedResponsibles();
+            await loadSavedSeven();
+        };
+
+        async function fetchAllStudents() {
+            try {
+                const res = await fetch(`${API_URL}?action=get_students&search=`);
+                allStudents = await res.json();
+                populateRespStudentSelect();
+            } catch (e) { console.error(e); }
+        }
+
+        async function loadSavedResponsibles() {
+            try {
+                const res = await fetch(`${API_URL}?action=get_responsibles`);
+                const savedResps = await res.json();
+                if (savedResps && savedResps.length > 0) {
+                    responsiblesList = savedResps.map(r => ({
+                        student_id: r.student_id,
+                        group_name: r.group_name,
+                        full_name: r.full_name
+                    }));
+                    renderResponsiblesList();
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        async function loadSavedSeven() {
+            try {
+                const res = await fetch(`${API_URL}?action=get_selected_seven`);
+                const saved = await res.json();
+                if (saved && saved.length > 0) {
+                    selectedSevenList = saved;
+                    renderSevenList();
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        function populateRespStudentSelect() {
+            const select = document.getElementById('resp-student-select');
+            select.innerHTML = '<option value="">اختر طالباً ليكون مسؤولاً...</option>';
+            allStudents.forEach(st => {
+                const opt = document.createElement('option');
+                opt.value = st.id;
+                opt.innerText = st.full_name;
+                select.appendChild(opt);
+            });
+        }
+
+        function switchTab(tabId) {
+            ['setup', 'evaluation', 'results'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.add('hidden');
+                document.getElementById(`btn-${t}`).classList.remove('bg-indigo-600', 'text-white');
+                document.getElementById(`btn-${t}`).classList.add('text-slate-400');
+            });
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+            document.getElementById(`btn-${tabId}`).classList.add('bg-indigo-600', 'text-white');
+            document.getElementById(`btn-${tabId}`).classList.remove('text-slate-400');
+
+            if (tabId === 'evaluation') loadEvaluationData();
+            if (tabId === 'results') loadResults();
+        }
+
+        async function searchStudents(query) {
+            const box = document.getElementById('search-suggestions');
+            if (!query.trim()) { box.classList.add('hidden'); return; }
+            const res = await fetch(`${API_URL}?action=get_students&search=${encodeURIComponent(query)}`);
+            const students = await res.json();
+            
+            box.innerHTML = '';
+            if (students.length > 0) {
+                students.forEach(st => {
+                    const div = document.createElement('div');
+                    div.className = 'p-3 hover:bg-slate-800 border-b border-slate-800 flex justify-between items-center';
+                    div.innerHTML = `
+                        <span>${st.full_name}</span>
+                        <div class="flex gap-2">
+                            <button onclick='addStudentToSeven(${JSON.stringify(st)})' class="bg-indigo-600 hover:bg-indigo-500 text-xs text-white font-bold px-3 py-1.5 rounded-lg">+ إدراج للـ 7</button>
+                        </div>
+                    `;
+                    box.appendChild(div);
+                });
+                box.classList.remove('hidden');
+            } else { box.classList.add('hidden'); }
+        }
+
+        function addStudentToSeven(student) {
+            if (selectedSevenList.length >= 7) { alert('الحد الأقصى 7 طلاب فقط.'); return; }
+            if (!selectedSevenList.some(s => s.id === student.id)) {
+                selectedSevenList.push(student);
+                renderSevenList();
+            }
+            document.getElementById('student-search-input').value = '';
+            document.getElementById('search-suggestions').classList.add('hidden');
+        }
+
+        function renderSevenList() {
+            const container = document.getElementById('seven-list');
+            document.getElementById('count-seven').innerText = selectedSevenList.length;
+            container.innerHTML = '';
+            selectedSevenList.forEach(st => {
+                const tag = document.createElement('div');
+                tag.className = 'bg-indigo-900 border border-indigo-700 text-indigo-200 px-3 py-1.5 rounded-xl text-sm flex items-center gap-2';
+                tag.innerHTML = `${st.full_name} <button onclick="selectedSevenList = selectedSevenList.filter(s => s.id !== ${st.id}); renderSevenList();" class="text-red-400 font-bold">×</button>`;
+                container.appendChild(tag);
+            });
+        }
+
+        function addResponsible() {
+            const groupName = document.getElementById('resp-group-name').value.trim();
+            const studentId = document.getElementById('resp-student-select').value;
+            if (!groupName || !studentId) { alert('الرجاء إدخال اسم المجموعة واختيار الطالب المسؤول.'); return; }
+            
+            const student = allStudents.find(s => s.id == studentId);
+            responsiblesList.push({ student_id: studentId, group_name: groupName, full_name: student.full_name });
+            renderResponsiblesList();
+        }
+
+        function renderResponsiblesList() {
+            const container = document.getElementById('responsibles-list');
+            container.innerHTML = '';
+            responsiblesList.forEach((r, idx) => {
+                const tag = document.createElement('div');
+                tag.className = 'bg-emerald-950 border border-emerald-600 text-emerald-200 px-3 py-1.5 rounded-xl text-sm flex items-center gap-2';
+                tag.innerHTML = `<strong>${r.group_name}:</strong> ${r.full_name} <button onclick="responsiblesList.splice(${idx}, 1); renderResponsiblesList();" class="text-red-400 font-bold">×</button>`;
+                container.appendChild(tag);
+            });
+        }
+
+        async function saveResponsiblesToDB() {
+            if (responsiblesList.length === 0) { alert('أضف مسؤولاً واحداً على الأقل.'); return; }
+            const res = await fetch(`${API_URL}?action=save_responsibles`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ responsibles: responsiblesList })
+            });
+            const data = await res.json();
+            if (data.status === 'success') {
+                alert('تم حفظ المسؤولين بنجاح!');
+            }
+        }
+
+        async function saveSelectionToDB() {
+            if (selectedSevenList.length !== 7) { alert('يجب اختيار 7 طلاب بالضبط.'); return; }
+            await fetch(`${API_URL}?action=save_selection`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ids: selectedSevenList.map(s => s.id) })
+            });
+            alert('تم حفظ الـ 7 طلاب والانتقال للتقييم!');
+            switchTab('evaluation');
+        }
+
+        async function loadEvaluationData() {
+            try {
+                const resEval = await fetch(`${API_URL}?action=get_evaluations`);
+                const evals = await resEval.json();
+                evaluatedPairs.clear();
+                evals.forEach(e => evaluatedPairs.add(`${e.group_name}_${e.student_id}`));
+
+                const resGroups = await fetch(`${API_URL}?action=get_responsible_groups`);
+                const resSeven = await fetch(`${API_URL}?action=get_selected_seven`);
+                const groups = await resGroups.json();
+                const students = await resSeven.json();
+
+                const groupSelect = document.getElementById('eval-group-select');
+                groupSelect.innerHTML = '';
+                if (!groups || groups.length === 0) {
+                    groupSelect.innerHTML = '<option value="">لا يوجد مسؤولون/مجموعات محفوظة بعد!</option>';
+                } else {
+                    groups.forEach(g => {
+                        const opt = document.createElement('option');
+                        opt.value = g.group_name;
+                        opt.innerText = g.group_name;
+                        groupSelect.appendChild(opt);
+                    });
+                }
+
+                const stSelect = document.getElementById('eval-student-select');
+                stSelect.innerHTML = '';
+                if (!students || students.length === 0) {
+                    stSelect.innerHTML = '<option value="">لم يتم تحديد الـ 7 طلاب بعد</option>';
+                } else {
+                    students.forEach(st => {
+                        const opt = document.createElement('option');
+                        opt.value = st.id;
+                        opt.innerText = st.full_name;
+                        stSelect.appendChild(opt);
+                    });
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        async function submitEvaluation() {
+            const groupName = document.getElementById('eval-group-select').value;
+            const studentId = document.getElementById('eval-student-select').value;
+            
+            if (!groupName || !studentId) { alert('اختر المجموعة والطالب.'); return; }
+
+            const pairKey = `${groupName}_${studentId}`;
+            if (evaluatedPairs.has(pairKey)) { alert('هذه المجموعة قامت بتقييم هذا الطالب مسبقاً!'); return; }
+
+            const q1 = parseInt(document.getElementById('q1').value);
+            const q2 = parseInt(document.getElementById('q2').value);
+            const q3 = parseInt(document.getElementById('q3').value);
+            const q4 = parseInt(document.getElementById('q4').value);
+            const q5 = parseInt(document.getElementById('q5').value);
+            const total = (q1 + q2 + q3 + q4 + q5) / 5;
+
+            const res = await fetch(`${API_URL}?action=save_evaluation`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ group_name: groupName, student_id: studentId, q1, q2, q3, q4, q5, total })
+            });
+            const data = await res.json();
+            if (data.status === 'success') {
+                evaluatedPairs.add(pairKey);
+                alert('تم تسجيل تقييم المجموعة بنجاح!');
+            }
+        }
+
+        async function loadResults() {
+            const res = await fetch(`${API_URL}?action=get_results`);
+            const results = await res.json();
+            const container = document.getElementById('results-container');
+            container.innerHTML = '';
+
+            results.forEach((item, index) => {
+                const score = item.final_score ? parseFloat(item.final_score).toFixed(1) : 0;
+                const card = document.createElement('div');
+                card.className = `p-4 rounded-xl border flex justify-between items-center ${index === 0 ? 'bg-indigo-950 border-indigo-500 shadow-lg' : 'bg-slate-900 border-slate-700'}`;
+                card.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <span class="font-black text-lg ${index === 0 ? 'text-amber-400' : 'text-slate-400'}">#${index + 1}</span>
+                        <div class="text-right">
+                            <h4 class="font-bold text-white">${item.full_name}</h4>
+                            <span class="text-xs text-indigo-300">${item.group_name || ''}</span>
+                        </div>
+                    </div>
+                    <div class="text-left">
+                        <span class="text-xl font-black text-emerald-400">${score} / 100</span>
+                        <span class="block text-xs text-slate-400">تقييمات المجموعات: ${item.ev_count}</span>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        async function resetSystem() {
+            if (confirm('هل أنت متأكد من إعادة ضبط اللعبة بالكامل؟')) {
+                const res = await fetch(`${API_URL}?action=reset_all`);
+                const data = await res.json();
+                if (data.status === 'success') {
+                    alert('تمت إعادة الضبط بنجاح!');
+                    location.reload();
+                }
+            }
+        }
+    </script>
+</body>
+</html>
